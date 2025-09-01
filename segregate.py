@@ -1,14 +1,21 @@
 from pathlib import Path
 from random import randint, shuffle
 import sys
-from deepface import DeepFace
+# from deepface import DeepFace
 import shutil
-
+import re
 
 sys.path.append(str(Path(r"D:\Developed\comics_creation")))
 
 from notSoRand import random_line
 from main import add_comic_narration
+
+
+def get_relative_name(filename):
+    filename = re.sub(r'_\w+_\d+\.', '.', filename)
+    filename = re.sub(r'\(\d+\)', '', filename)
+    return filename
+
 
 def get_new_prompt(filename):
     # This function should return a new prompt for the video creation
@@ -93,8 +100,8 @@ def sort_images_into_combined_dirs(input_dir, output_dir):
 
 # Example usage:
 # sort_images_into_combined_dirs("C:/Users/alind/images", "C:/Users/alind/sorted_images")
-
+if __name__ == "__main__":
 
 # sort_images_into_combined_dirs(r"C:\Heaven\Haven\to_cc", r"D:\paradise\stuff\new\captioned_comics")
 # sort_images_into_combined_dirs(r"D:\paradise\stuff\essence\Pictures\Heaps\heap_YummyBaker", r"D:\paradise\stuff\new\captioned_comics")
-sort_images_into_combined_dirs(r"D:\paradise\stuff\new\imageset", r"D:\paradise\stuff\new\captioned_comics")
+    sort_images_into_combined_dirs(r"D:\paradise\stuff\new\imageset", r"D:\paradise\stuff\new\captioned_comics")

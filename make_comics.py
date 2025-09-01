@@ -4,7 +4,7 @@ from deepface import DeepFace
 from PIL import Image, ImageDraw, ImageFont
 import textwrap
 from pathlib import Path
-from speech_bubbles import draw_bubble as draw_speech_bubble
+from speech_bubbles import draw_speech_bubble
 
 # ------------------- helpers -------------------
 
@@ -67,7 +67,7 @@ def add_speech_bubbles(image_path, output_path, rules_path="captions.json"):
         if "@@" in caption or len(caption) < 10:
             continue
         # caption = "mujhe bas chodna mat baki chahe jo karna"
-        draw_speech_bubble(draw, face_box, caption, font, img_w, img_h, "thought")
+        draw_speech_bubble(draw, face_box, caption, font, img_w, img_h, "speech")
         added_bubble = True
         break
     if not added_bubble:

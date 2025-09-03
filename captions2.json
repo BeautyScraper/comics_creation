@@ -1,0 +1,20 @@
+{
+  "male": {
+    "infant": ["@@Goo goo!"],
+    "child": ["@@I love cartoons!"],
+    "teen": ["@@Cool!"],
+    "young_adult": ["@@What’s up?"],
+    "adult": ["@@Hello!"],
+    "middle_aged": ["@@Busy day."],
+    "senior": ["@@Back in my day..."]
+  },
+  "female": {
+    "infant": ["@@Goo goo!"],
+    "child": ["@@Let’s dance!"],
+    "teen": ["@@OMG!"],
+    "young_adult": [" yeh kya kar rahen hain?"],
+    "adult": ["Devar Ji aap yeh kya kar rahe hain?"],
+    "middle_aged": ["@@Let’s organize."],
+    "senior": ["@@Oh dear!"]
+  }
+}

@@ -63,65 +63,88 @@ def process_images(input_dir, output_dir, caption_file, font_path="arial.ttf", s
     font = ImageFont.truetype(font_path, 30)
 
     # Load InsightFace model
-    app = insightface.app.FaceAnalysis(providers=['CPUExecutionProvider'])
-    app.prepare(ctx_id=0, det_size=(640, 640))
-    imgs = list(input_dir.rglob("*.jpg")) + list(input_dir.rglob("*.png")) + list(input_dir.rglob("*.jpeg"))
-
+    app = initialize_face_analysis()
+    imgs = list_images(input_dir)
 
     for img_path in imgs:
-        out_fp = output_dir / img_path.name
-        if out_fp.is_file():
-            continue
-        print(f"Processing {img_path.name} ...")
+        try:
+            process_single_image(img_path, output_dir, app, font, captions)
+        except Exception as e:
+            print(f"Error processing {img_path.name}: {e}")
 
-        pil_img = Image.open(img_path).convert("RGB")
-        img_np = np.array(pil_img)
 
-        # Detect faces
-        faces = app.get(img_np)
-        if not faces:
-            print(f"No faces found in {img_path.name}")
-            continue
+def initialize_face_analysis():
+    app = insightface.app.FaceAnalysis(providers=['CPUExecutionProvider'])
+    app.prepare(ctx_id=0, det_size=(640, 640))
+    # app.prepare(ctx_id=0, det_size=(720, 720))
+    return app
 
-        draw = ImageDraw.Draw(pil_img)
-        img_w, img_h = pil_img.size
-        
-        # Select the biggest face where gender is female
-        biggest_face = None
-        max_area = 0
 
-        for face in faces:
-            if face.gender == 0:  # 0 = female
-                x1, y1, x2, y2 = [int(v) for v in face.bbox]
-                area = (x2 - x1) * (y2 - y1)
-                if area > max_area:
-                    max_area = area
-                    biggest_face = face
+def list_images(input_dir):
+    return list(input_dir.glob("*.jpg")) + list(input_dir.glob("*.png")) + list(input_dir.glob("*.jpeg"))
 
-        if not biggest_face:
-            print(f"No female faces found in {img_path.name}")
-            continue
-        save_file = False
-        for face in [biggest_face]:
-            # face.bbox → [x1, y1, x2, y2]
+
+def process_single_image(img_path, output_dir, app, font, captions):
+    out_fp = output_dir / img_path.name
+    if out_fp.is_file():
+        return
+
+    print(f"Processing {img_path.name} ...")
+    pil_img = Image.open(img_path).convert("RGB")
+    img_np = np.array(pil_img)
+
+    # Detect faces
+    faces = app.get(img_np)
+    if not faces:
+        print(f"No faces found in {img_path.name}")
+        return
+
+    biggest_face = select_biggest_female_face(faces)
+    if not biggest_face:
+        print(f"No female faces found in {img_path.name}")
+        return
+
+    save_file = annotate_image_with_caption(pil_img, biggest_face, img_path, font, captions)
+    if save_file:
+        pil_img.save(out_fp)
+        print(f"Saved {out_fp}")
+
+
+def select_biggest_female_face(faces):
+    biggest_face = None
+    max_area = 0
+
+    for face in faces:
+        if face.gender == 0:  # 0 = female
             x1, y1, x2, y2 = [int(v) for v in face.bbox]
-            face_box = (y1, x2, y2, x1)  # convert to (top, right, bottom, left)
-            # caption = f'{face.age} year old {("male" if face.gender == 1 else "female")}'
-            grn = Path(get_relative_name(img_path.name))
-            caption = get_new_prompt('b_'+grn.with_suffix('.txt').name)
-            if len(caption) < 10:
-                continue
-            if '@@' in caption:
-                style = "thought"
-                caption = caption.replace('@@', '').strip()
-            else:
-                style = "speech"
-            draw_speech_bubble(draw, face_box, caption, font, img_w, img_h, style=style)
-            save_file = True
-        # else:
-        if save_file:
-            pil_img.save(out_fp)
-            print(f"Saved {out_fp}")
+            area = (x2 - x1) * (y2 - y1)
+            if area > max_area:
+                max_area = area
+                biggest_face = face
+
+    return biggest_face
+
+
+def annotate_image_with_caption(pil_img, face, img_path, font, captions):
+    draw = ImageDraw.Draw(pil_img)
+    img_w, img_h = pil_img.size
+
+    x1, y1, x2, y2 = [int(v) for v in face.bbox]
+    face_box = (y1, x2, y2, x1)  # convert to (top, right, bottom, left)
+
+    grn = Path(get_relative_name(img_path.name))
+    caption = get_new_prompt('b_' + grn.with_suffix('.txt').name)
+    if len(caption) < 10:
+        return False
+
+    if '@@' in caption:
+        style = "thought"
+        caption = caption.replace('@@', '').strip()
+    else:
+        style = "speech"
+
+    draw_speech_bubble(draw, face_box, caption, font, img_w, img_h, style=style)
+    return True
 
 
 # -------------------------
